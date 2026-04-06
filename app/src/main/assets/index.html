@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Garden Habit Tracker</title>
+    <style>
+        :root {
+            --bg-color: #fcfdfb;
+            --primary-green: #6b8e23;
+            --soft-green: #e9f0e6;
+            --accent-green: #a3b18a;
+            --text-color: #354f52;
+            --muted-text: #84a59d;
+            --card-bg: #ffffff;
+            --shadow: 0 8px 24px rgba(107, 142, 35, 0.08);
+            --border-radius: 24px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            outline: none;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            color: var(--text-color);
+            line-height: 1.6;
+            overscroll-behavior-y: contain;
+        }
+
+        #app-container {
+            width: 100%;
+            max-width: 420px;
+            background-color: var(--bg-color);
+            min-height: 100vh;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .screen {
+            padding: 40px 24px 120px 24px;
+            display: none;
+            flex-direction: column;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .screen.active { display: flex; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1, h2, h3 { margin-top: 0; font-weight: 800; color: var(--text-color); }
+        h1 { font-size: 30px; margin-bottom: 8px; letter-spacing: -0.5px; }
+        h2 { font-size: 22px; margin-bottom: 16px; }
+
+        .subtitle { color: var(--muted-text); font-size: 15px; margin-bottom: 30px; }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(0,0,0,0.02);
+            transition: var(--transition);
+        }
+
+        .btn {
+            border: none;
+            border-radius: 18px;
+            padding: 16px 24px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            width: 100%;
+        }
+
+        .btn:active { transform: scale(0.96); }
+        .btn-primary { background-color: var(--primary-green); color: white; }
+        .btn-secondary { background-color: var(--soft-green); color: var(--primary-green); }
+        .btn-outline { background: transparent; border: 2px solid var(--soft-green); color: var(--muted-text); }
+        .btn-small { padding: 10px 20px; font-size: 14px; width: auto; }
+
+        nav {
+            position: fixed; bottom: 0; width: 100%; max-width: 420px;
+            background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px);
+            display: flex; justify-content: space-around; padding: 12px 0 34px 0;
+            box-shadow: 0 -4px 30px rgba(0,0,0,0.04); z-index: 100;
+            border-top: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .nav-item {
+            display: flex; flex-direction: column; align-items: center;
+            font-size: 11px; color: var(--muted-text); cursor: pointer;
+            width: 25%; font-weight: 700; transition: var(--transition);
+        }
+
+        .nav-item.active { color: var(--primary-green); }
+        .nav-icon { font-size: 24px; margin-bottom: 4px; opacity: 0.8; }
+        .nav-item.active .nav-icon { opacity: 1; transform: translateY(-2px); }
+
+        .habit-card { display: flex; justify-content: space-between; align-items: center; }
+        .identity-frame { font-size: 11px; color: var(--accent-green); text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 6px; font-weight: 800; }
+        .habit-name { font-size: 20px; font-weight: 700; margin-bottom: 6px; line-height: 1.2; }
+        .habit-meta { font-size: 13px; color: var(--muted-text); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+        .check-btn {
+            width: 64px; height: 64px; border-radius: 50%;
+            border: 3px solid var(--soft-green); background: transparent;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; transition: var(--transition); font-size: 28px;
+        }
+        .check-btn.done { background: var(--primary-green); border-color: var(--primary-green); color: white; box-shadow: 0 4px 15px rgba(107, 142, 35, 0.3); }
+        .check-btn.scaled { background: var(--accent-green); border-color: var(--accent-green); color: white; }
+
+        .badge { padding: 4px 10px; border-radius: 12px; font-size: 10px; font-weight: 800; text-transform: uppercase; }
+        .badge-tiny { background: #e0f2f1; color: #00695c; }
+        .badge-small { background: #f1f8e9; color: #33691e; }
+        .badge-medium { background: #fff3e0; color: #e65100; }
+
+        .nudge {
+            background: #fffde7; padding: 20px; border-radius: var(--border-radius);
+            margin-bottom: 28px; font-size: 15px; display: flex; align-items: flex-start;
+            gap: 16px; border: 1px solid #fff59d;
+        }
+
+        .heatmap { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 20px; }
+        .heat-cell { aspect-ratio: 1; background: #f0f0f0; border-radius: 8px; transition: var(--transition); }
+        .heat-cell.level-1 { background: #dcedc8; }
+        .heat-cell.level-2 { background: #aed581; }
+        .heat-cell.level-3 { background: #689f38; }
+
+        .form-group { margin-bottom: 24px; }
+        label { display: block; margin-bottom: 10px; font-weight: 800; font-size: 14px; color: var(--text-color); }
+        input, select, textarea {
+            width: 100%; padding: 18px; border-radius: 18px;
+            border: 2px solid #f0f0f0; font-size: 16px; background: #fff;
+            transition: all 0.2s;
+        }
+        input:focus { border-color: var(--primary-green); background: #fff; }
+
+        .diff-opt {
+            flex: 1; text-align: center; padding: 16px 8px; border: 2px solid #f0f0f0;
+            border-radius: 18px; cursor: pointer; font-weight: 700; font-size: 14px; transition: var(--transition);
+        }
+        .diff-opt.selected { background: var(--soft-green); border-color: var(--primary-green); color: var(--primary-green); }
+
+        .modal {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(53, 79, 82, 0.4); backdrop-filter: blur(10px);
+            display: none; align-items: center; justify-content: center; padding: 24px; z-index: 1000;
+        }
+        .modal-content {
+            background: white; padding: 32px; border-radius: 32px; width: 100%;
+            max-width: 400px; box-shadow: 0 24px 60px rgba(0,0,0,0.15);
+            animation: modalPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes modalPop { from { transform: scale(0.9) translateY(20px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+
+        .confetti { position: fixed; pointer-events: none; top: 0; left: 0; width: 100%; height: 100%; z-index: 999; }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <!-- Onboarding Screen -->
+    <div id="screen-onboarding" class="screen">
+        <div id="ob-1" class="onboarding-step active">
+            <div style="font-size: 80px; margin-bottom: 32px; filter: drop-shadow(0 10px 10px rgba(107,142,35,0.2));">🌿</div>
+            <h1>The Garden Rule</h1>
+            <p class="subtitle">A habit is a seed. It needs gentle care, not force. We focus on showing up first.</p>
+            <div class="card" style="background: var(--soft-green); border: none; padding: 24px;">
+                <p style="margin-top: 0;"><strong>The 2-Minute Rule</strong></p>
+                <p style="font-size: 15px; margin-bottom: 0; opacity: 0.8;">"If you want to read, read one page. If you want to exercise, do one pushup. Make it so easy you can't say no."</p>
+            </div>
+            <button class="btn btn-primary" onclick="nextOB()">Let's grow</button>
+        </div>
+        <div id="ob-2" class="onboarding-step" style="display:none">
+            <div style="font-size: 80px; margin-bottom: 32px;">🐌</div>
+            <h1>Identity First</h1>
+            <p class="subtitle">Don't just track tasks. Build an identity. Instead of "Read," say "I am a reader."</p>
+            <div class="card" style="background: #fff9c4; border: none; font-size: 15px;">
+                We suggest starting with just 1–3 habits to keep your energy sustainable.
+            </div>
+            <button class="btn btn-primary" onclick="showScreen('habits')">Add my first habit</button>
+        </div>
+    </div>
+
+    <!-- Today Screen -->
+    <div id="screen-today" class="screen">
+        <div class="identity-frame" id="today-date">Today</div>
+        <h1 id="today-greeting">Good morning.</h1>
+        <div id="daily-nudges"></div>
+        <div id="today-habits-list"></div>
+        <div id="no-habits-today" style="display:none; text-align: center; padding: 100px 24px;">
+            <div style="font-size: 64px; margin-bottom: 24px; opacity: 0.8;">🍵</div>
+            <h3>Quiet today.</h3>
+            <p class="subtitle">No habits scheduled for today. Rest is part of the work. Enjoy the space.</p>
+            <button class="btn btn-secondary btn-small" onclick="showScreen('habits')">Manage Garden</button>
+        </div>
+    </div>
+
+    <!-- Habits Screen -->
+    <div id="screen-habits" class="screen">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px;">
+            <h1>My Habits</h1>
+            <button class="btn btn-primary btn-small" onclick="openHabitForm()">+ New</button>
+        </div>
+        <div id="habits-list"></div>
+    </div>
+
+    <!-- Progress Screen -->
+    <div id="screen-progress" class="screen">
+        <h1>Your Growth</h1>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 28px;">
+            <div class="card" style="text-align: center; margin-bottom: 0; padding: 20px;">
+                <div style="font-size: 32px; font-weight: 800; color: var(--primary-green);" id="stat-consistency">0%</div>
+                <div style="font-size: 11px; color: var(--muted-text); text-transform: uppercase; font-weight: 800; letter-spacing: 0.5px;">Consistency</div>
+            </div>
+            <div class="card" style="text-align: center; margin-bottom: 0; padding: 20px;">
+                <div style="font-size: 32px; font-weight: 800; color: var(--primary-green);" id="stat-longest">0</div>
+                <div style="font-size: 11px; color: var(--muted-text); text-transform: uppercase; font-weight: 800; letter-spacing: 0.5px;">Best Streak</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3 style="font-size: 18px; margin-bottom: 4px;">4-Week Activity</h3>
+            <p class="subtitle" style="font-size: 12px; margin-bottom: 12px;">Showing up is enough.</p>
+            <div id="heatmap-container" class="heatmap"></div>
+            <div style="display: flex; justify-content: space-between; margin-top: 12px; color: var(--muted-text); font-size: 10px; font-weight: 800;">
+                <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+            </div>
+        </div>
+        <div id="per-habit-stats"></div>
+    </div>
+
+    <!-- Review Screen -->
+    <div id="screen-review" class="screen">
+        <h1>Weekly Review</h1>
+        <p class="subtitle">Reflect with kindness. Adjust with wisdom.</p>
+        <div id="weekly-summary" class="card" style="background: var(--soft-green); border: none;"></div>
+
+        <div class="form-group">
+            <label>What made this week hard?</label>
+            <textarea id="review-reflection" rows="4" placeholder="Traffic, low sleep, heavy workload... (private & local)"></textarea>
+        </div>
+
+        <button class="btn btn-primary" onclick="saveReview()">Complete Reflection</button>
+        <div id="adjustment-list" style="margin-top: 40px;"></div>
+    </div>
+
+    <!-- Modals -->
+    <div id="habit-modal" class="modal">
+        <div class="modal-content">
+            <h2 id="modal-title">New Habit</h2>
+            <div class="form-group">
+                <label>I am someone who...</label>
+                <input type="text" id="habit-name" placeholder="e.g. Exercises daily">
+            </div>
+            <div class="form-group">
+                <label>Trigger / Cue</label>
+                <input type="text" id="habit-cue" placeholder="e.g. After my first coffee">
+            </div>
+            <div class="form-group">
+                <label>Difficulty</label>
+                <div style="display: flex; gap: 10px;">
+                    <div class="diff-opt" data-val="tiny" onclick="selectDiff('tiny')">Tiny</div>
+                    <div class="diff-opt" data-val="small" onclick="selectDiff('small')">Small</div>
+                    <div class="diff-opt" data-val="medium" onclick="selectDiff('medium')">Med</div>
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;">
+                <div>
+                    <label>Frequency</label>
+                    <select id="habit-freq">
+                        <option value="daily">Daily</option>
+                        <option value="weekdays">Weekdays</option>
+                        <option value="weekends">Weekends</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Reminder</label>
+                    <input type="time" id="habit-time" value="09:00">
+                </div>
+            </div>
+            <div style="display: flex; gap: 12px;">
+                <button class="btn btn-secondary" onclick="closeModal('habit-modal')">Cancel</button>
+                <button class="btn btn-primary" onclick="saveHabit()">Save Habit</button>
+            </div>
+            <button id="delete-habit-btn" class="btn btn-outline" style="margin-top: 24px; border: none; color: #ef5350; font-size: 13px; display: none;" onclick="deleteHabit()">Delete this habit</button>
+        </div>
+    </div>
+
+    <div id="too-hard-modal" class="modal">
+        <div class="modal-content" style="text-align: center;">
+            <div style="font-size: 56px; margin-bottom: 24px;">🍃</div>
+            <h2>Too hard today?</h2>
+            <p class="subtitle">That's okay. Resilience is about adjusting, not forcing. Keep your streak with a tiny version.</p>
+            <div class="card" style="background: var(--soft-green); border: none; font-weight: 700; color: var(--primary-green); padding: 20px;" id="tiny-suggestion"></div>
+            <button class="btn btn-primary" id="scale-confirm">Scale Down (Counts as Done)</button>
+            <button class="btn btn-outline" style="margin-top: 16px; border: none;" onclick="closeModal('too-hard-modal')">I'll try the full version</button>
+        </div>
+    </div>
+
+    <nav id="bottom-nav">
+        <div class="nav-item active" onclick="showScreen('today')"><span class="nav-icon">☀️</span><span>Today</span></div>
+        <div class="nav-item" onclick="showScreen('habits')"><span class="nav-icon">🌿</span><span>Habits</span></div>
+        <div class="nav-item" onclick="showScreen('progress')"><span class="nav-icon">📈</span><span>Progress</span></div>
+        <div class="nav-item" onclick="showScreen('review')"><span class="nav-icon">📝</span><span>Review</span></div>
+    </nav>
+</div>
+
+<canvas id="confetti-canvas" class="confetti"></canvas>
+
+<script>
+    let state = { habits: [], logs: [], reviews: [], settings: { onboarded: false } };
+    let curId = null; let selD = 'small';
+
+    function init() {
+        const saved = localStorage.getItem('habit_garden_v4');
+        if (saved) state = JSON.parse(saved);
+        if (!state.settings.onboarded) showScreen('onboarding');
+        else showScreen('today');
+        updateGreeting(); renderAll();
+    }
+
+    function save() { localStorage.setItem('habit_garden_v4', JSON.stringify(state)); }
+
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        const target = document.getElementById('screen-' + id);
+        if (target) target.classList.add('active');
+        document.querySelectorAll('.nav-item').forEach((n, i) => n.classList.toggle('active', ['today','habits','progress','review'][i] === id));
+        document.getElementById('bottom-nav').style.display = (id === 'onboarding') ? 'none' : 'flex';
+        window.scrollTo(0,0);
+        if (id === 'today') renderToday();
+        if (id === 'progress') renderProgress();
+        if (id === 'review') renderReview();
+    }
+
+    function nextOB() {
+        document.getElementById('ob-1').style.display = 'none';
+        document.getElementById('ob-2').style.display = 'flex';
+    }
+
+    function openHabitForm(id = null) {
+        curId = id; const db = document.getElementById('delete-habit-btn');
+        if (id) {
+            const h = state.habits.find(x => x.id === id);
+            document.getElementById('habit-name').value = h.name;
+            document.getElementById('habit-cue').value = h.cue || '';
+            document.getElementById('habit-freq').value = h.frequency;
+            document.getElementById('habit-time').value = h.time || '09:00';
+            selectDiff(h.difficulty); db.style.display = 'block';
+            document.getElementById('modal-title').innerText = 'Edit Habit';
+        } else {
+            if (state.habits.length >= 5) {
+                if (!confirm("Sustainability tip: Focusing on more than 5 habits at once often leads to burnout. Continue?")) return;
+            }
+            document.getElementById('habit-name').value = '';
+            document.getElementById('habit-cue').value = '';
+            document.getElementById('habit-freq').value = 'daily';
+            document.getElementById('habit-time').value = '09:00';
+            selectDiff('small'); db.style.display = 'none';
+            document.getElementById('modal-title').innerText = 'New Habit';
+        }
+        document.getElementById('habit-modal').style.display = 'flex';
+    }
+
+    function selectDiff(d) {
+        selD = d; document.querySelectorAll('.diff-opt').forEach(o => o.classList.toggle('selected', o.dataset.val === d));
+    }
+
+    function saveHabit() {
+        const name = document.getElementById('habit-name').value.trim();
+        if (!name) return;
+        const data = {
+            name, cue: document.getElementById('habit-cue').value,
+            frequency: document.getElementById('habit-freq').value,
+            difficulty: selD, time: document.getElementById('habit-time').value
+        };
+        if (curId) Object.assign(state.habits.find(h => h.id === curId), data);
+        else state.habits.push({ ...data, id: Date.now().toString(), created: new Date().toISOString() });
+        state.settings.onboarded = true; save(); closeModal('habit-modal'); renderAll();
+        if (document.getElementById('screen-onboarding').classList.contains('active')) showScreen('today');
+    }
+
+    function deleteHabit() {
+        if (confirm("Delete this habit? Your progress history will be kept, but it will disappear from your daily list.")) {
+            state.habits = state.habits.filter(h => h.id !== curId);
+            save(); closeModal('habit-modal'); renderAll();
+        }
+    }
+
+    function renderToday() {
+        const ds = new Date().toISOString().split('T')[0];
+        const day = new Date().getDay();
+        const sched = state.habits.filter(h => h.frequency === 'daily' || (h.frequency === 'weekdays' && day > 0 && day < 6) || (h.frequency === 'weekends' && (day === 0 || day === 6)));
+        const list = document.getElementById('today-habits-list');
+        document.getElementById('today-date').innerText = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+
+        list.innerHTML = '';
+        if (sched.length === 0) { document.getElementById('no-habits-today').style.display = 'block'; }
+        else {
+            document.getElementById('no-habits-today').style.display = 'none';
+            sched.forEach(h => {
+                const log = state.logs.find(l => l.habitId === h.id && l.date === ds);
+                const status = log ? log.status : 'pending';
+                const s = getStreak(h.id);
+                const c = document.createElement('div');
+                c.className = 'card habit-card';
+                c.innerHTML = `
+                    <div style="flex:1">
+                        <div class="identity-frame">I am someone who...</div>
+                        <div class="habit-name">${h.name}</div>
+                        <div class="habit-meta">
+                            ${h.cue ? '📍 '+h.cue : ''} <span class="badge badge-${h.difficulty}">${h.difficulty}</span>
+                            ${s > 0 ? '✨ '+s+'d' : ''}
+                        </div>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:16px">
+                        ${status === 'pending' ? `<button style="background:none; border:none; font-size:26px; cursor:pointer" onclick="tooHard('${h.id}')" title="Too hard?">🐌</button>` : ''}
+                        <button class="check-btn ${status !== 'pending' ? status : ''}" onclick="toggleHabit('${h.id}', '${status === 'pending' ? 'done' : 'pending'}')">✓</button>
+                    </div>
+                `;
+                list.appendChild(c);
+            });
+        }
+        checkNudges();
+    }
+
+    function toggleHabit(id, stat) {
+        const ds = new Date().toISOString().split('T')[0];
+        state.logs = state.logs.filter(l => !(l.habitId === id && l.date === ds));
+        if (stat !== 'pending') { state.logs.push({ habitId: id, date: ds, status: stat }); if (stat === 'done') celebrate(); }
+        save(); renderToday();
+    }
+
+    function tooHard(id) {
+        const h = state.habits.find(x => x.id === id);
+        const sug = document.getElementById('tiny-suggestion');
+        sug.innerText = h.difficulty === 'tiny' ? "Just show up for 30 seconds." : (h.difficulty === 'small' ? "Just 1 minute or 1 rep." : "Try a 2-minute version.");
+        document.getElementById('too-hard-modal').style.display = 'flex';
+        document.getElementById('scale-confirm').onclick = () => { toggleHabit(id, 'scaled'); closeModal('too-hard-modal'); };
+    }
+
+    function getStreak(id) {
+        let s = 0; let d = new Date(); let missedOnce = false;
+        for (let i = 0; i < 365; i++) {
+            const ds = d.toISOString().split('T')[0];
+            const h = state.habits.find(x => x.id === id);
+            if (h && isSched(h, d)) {
+                const l = state.logs.find(x => x.habitId === id && x.date === ds);
+                if (l && (l.status === 'done' || l.status === 'scaled')) s++;
+                else {
+                    if (ds === new Date().toISOString().split('T')[0]) {} // Today doesn't break yet
+                    else if (!missedOnce) missedOnce = true; // "Miss once, never twice"
+                    else break;
+                }
+            }
+            d.setDate(d.getDate() - 1);
+        }
+        return s;
+    }
+
+    function isSched(h, d) {
+        const day = d.getDay();
+        return h.frequency === 'daily' || (h.frequency === 'weekdays' && day > 0 && day < 6) || (h.frequency === 'weekends' && (day === 0 || day === 6));
+    }
+
+    function renderHabits() {
+        const list = document.getElementById('habits-list'); list.innerHTML = '';
+        state.habits.forEach(h => {
+            const c = document.createElement('div'); c.className = 'card habit-card'; c.onclick = () => openHabitForm(h.id);
+            c.innerHTML = `<div style="flex:1"><div class="habit-name" style="font-size:18px">${h.name}</div><div class="habit-meta">${h.frequency} • <span class="badge badge-${h.difficulty}">${h.difficulty}</span></div></div><div style="color:var(--muted-text); opacity:0.5">›</div>`;
+            list.appendChild(c);
+        });
+        if (!state.habits.length) list.innerHTML = `<p class="subtitle" style="text-align:center; padding-top:40px">Your garden is empty. Add a habit to begin.</p>`;
+    }
+
+    function renderProgress() {
+        const cont = document.getElementById('heatmap-container'); cont.innerHTML = '';
+        const today = new Date();
+        for (let i = 27; i >= 0; i--) {
+            const d = new Date(); d.setDate(today.getDate() - i); const ds = d.toISOString().split('T')[0];
+            const done = state.logs.filter(l => l.date === ds).length;
+            const lvl = done === 0 ? 0 : (done < state.habits.length / 2 ? 1 : (done < state.habits.length ? 2 : 3));
+            const cell = document.createElement('div'); cell.className = 'heat-cell level-'+lvl; cont.appendChild(cell);
+        }
+        const last7 = state.logs.filter(l => new Date(l.date) > new Date(Date.now() - 7*24*60*60*1000)).length;
+        const total = state.habits.length * 7;
+        document.getElementById('stat-consistency').innerText = (total > 0 ? Math.round((last7/total)*100) : 0) + '%';
+        let ms = 0; state.habits.forEach(h => ms = Math.max(ms, getStreak(h.id)));
+        document.getElementById('stat-longest').innerText = ms;
+
+        const b = document.getElementById('per-habit-stats'); b.innerHTML = '<h3 style="margin-top:32px">Garden Stats</h3>';
+        state.habits.forEach(h => {
+            const streak = getStreak(h.id);
+            b.innerHTML += `<div class="card" style="display:flex; justify-content:space-between; align-items:center"><div><strong>${h.name}</strong><br><small style="color:var(--muted-text)">${state.logs.filter(l=>l.habitId===h.id).length} days total</small></div><div style="text-align:right"><div style="font-size:24px; font-weight:800; color:var(--primary-green)">${streak}d</div><div style="font-size:9px; text-transform:uppercase; font-weight:800; opacity:0.6">Streak</div></div></div>`;
+        });
+    }
+
+    function renderReview() {
+        const s = document.getElementById('weekly-summary');
+        const last7 = state.logs.filter(l => new Date(l.date) > new Date(Date.now() - 7*24*60*60*1000));
+        const bestMap = {}; last7.forEach(l => bestMap[l.date] = (bestMap[l.date]||0)+1);
+        let bestDay = '...'; let max = 0;
+        for(let d in bestMap) if(bestMap[d]>max){ max=bestMap[d]; bestDay = new Date(d+'T12:00:00').toLocaleDateString(undefined, {weekday:'long'}); }
+
+        s.innerHTML = `<div style="display:grid; grid-template-columns:1fr 1fr; gap:20px"><div><div style="font-size:10px; font-weight:800; opacity:0.6">COMPLETED</div><div style="font-size:24px; font-weight:800">${last7.length}</div></div><div><div style="font-size:10px; font-weight:800; opacity:0.6">BEST DAY</div><div style="font-size:20px; font-weight:800">${bestDay}</div></div></div>`;
+        const adj = document.getElementById('adjustment-list'); adj.innerHTML = '<h3>Adjustments</h3>';
+        state.habits.forEach(h => adj.innerHTML += `<div class="card habit-card"><div><strong>${h.name}</strong><br><small style="color:var(--muted-text)">${h.difficulty} • ${h.frequency}</small></div><button class="btn btn-secondary btn-small" onclick="openHabitForm('${h.id}')">Edit</button></div>`);
+    }
+
+    function saveReview() {
+        state.reviews.push({ date: new Date().toISOString(), text: document.getElementById('review-reflection').value });
+        save(); alert("Reflection saved. You showed up for yourself, and that is enough.");
+        document.getElementById('review-reflection').value = ''; showScreen('today');
+    }
+
+    function checkNudges() {
+        const n = document.getElementById('daily-nudges'); n.innerHTML = '';
+        state.habits.forEach(h => {
+            const l7 = state.logs.filter(l => l.habitId === h.id && new Date(l.date) > new Date(Date.now() - 7*24*60*60*1000)).length;
+            if (l7 < 3 && h.difficulty !== 'tiny' && state.logs.filter(l=>l.habitId===h.id).length > 6) {
+                const el = document.createElement('div'); el.className = 'nudge';
+                el.innerHTML = `<div>💡</div><div>"${h.name}" has been tough lately. Want to shrink it to <b>Tiny</b> difficulty to stay consistent?<br><button class="btn btn-secondary btn-small" style="margin-top:12px; padding:6px 12px" onclick="shrink('${h.id}')">Yes, shrink it</button></div>`;
+                n.appendChild(el);
+            }
+        });
+        if (!n.innerHTML) {
+            const affs = ["You showed up. That's the hardest part.", "Consistency over perfection, always.", "Small steps move you forward.", "Your future self will thank you for today."];
+            n.innerHTML = `<div class="nudge" style="background:var(--soft-green); border-color:#dce7c1">✨ ${affs[Math.floor(Math.random()*affs.length)]}</div>`;
+        }
+    }
+
+    function shrink(id) { state.habits.find(h => h.id === id).difficulty = 'tiny'; save(); renderAll(); }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+    function updateGreeting() { const h = new Date().getHours(); document.getElementById('today-greeting').innerText = h < 12 ? "Good morning." : (h < 17 ? "Good afternoon." : "Good evening."); }
+
+    function celebrate() {
+        const c = document.getElementById('confetti-canvas'); const ctx = c.getContext('2d');
+        c.width = window.innerWidth; c.height = window.innerHeight;
+        let p = []; for(let i=0; i<50; i++) p.push({x:Math.random()*c.width, y:c.height+10, vx:(Math.random()-0.5)*12, vy:-Math.random()*15-8, col:['#6b8e23','#a3b18a','#354f52','#e9f0e6'][Math.floor(Math.random()*4)], sz:Math.random()*8+4, r:Math.random()*360});
+        function loop() {
+            ctx.clearRect(0,0,c.width,c.height); let active=false;
+            p.forEach(x => { x.x+=x.vx; x.y+=x.vy; x.vy+=0.4; x.r+=5; if(x.y < c.height+20){ active=true; ctx.save(); ctx.translate(x.x,x.y); ctx.rotate(x.r*Math.PI/180); ctx.fillStyle=x.col; ctx.fillRect(-x.sz/2,-x.sz/2,x.sz,x.sz); ctx.restore(); } });
+            if(active) requestAnimationFrame(loop);
+        } loop();
+    }
+
+    init();
+</script>
+</body>
+</html>

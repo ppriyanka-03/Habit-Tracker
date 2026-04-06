@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sustainable Habit Tracker</title>
+    <style>
+        :root {
+            --bg-color: #f8f9f7;
+            --primary-green: #6b8e23;
+            --soft-green: #e9f0e6;
+            --accent-green: #a3b18a;
+            --text-color: #354f52;
+            --muted-text: #84a59d;
+            --card-bg: #ffffff;
+            --shadow: 0 4px 12px rgba(0,0,0,0.05);
+            --border-radius: 16px;
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #e0e0e0;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            color: var(--text-color);
+            line-height: 1.5;
+        }
+
+        #app-container {
+            width: 100%;
+            max-width: 420px;
+            background-color: var(--bg-color);
+            min-height: 100vh;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* Screens */
+        .screen {
+            padding: 24px 20px 100px 20px;
+            display: none;
+            flex-direction: column;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1, h2, h3 {
+            margin-top: 0;
+            font-weight: 600;
+        }
+
+        h1 { font-size: 24px; color: var(--text-color); }
+        h2 { font-size: 20px; margin-bottom: 16px; }
+
+        .subtitle {
+            color: var(--muted-text);
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+
+        /* UI Elements */
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 18px;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(0,0,0,0.02);
+        }
+
+        .btn {
+            border: none;
+            border-radius: 12px;
+            padding: 14px 20px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            text-align: center;
+            width: 100%;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-green);
+            color: white;
+        }
+
+        .btn-secondary {
+            background-color: var(--soft-green);
+            color: var(--primary-green);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--soft-green);
+            color: var(--muted-text);
+        }
+
+        .btn-small {
+            padding: 8px 12px;
+            font-size: 13px;
+            width: auto;
+        }
+
+        /* Navigation */
+        nav {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            max-width: 420px;
+            background: white;
+            display: flex;
+            justify-content: space-around;
+            padding: 12px 0 24px 0;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.03);
+            z-index: 100;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 11px;
+            color: var(--muted-text);
+            text-decoration: none;
+            cursor: pointer;
+            width: 25%;
+        }
+
+        .nav-item.active {
+            color: var(--primary-green);
+        }
+
+        .nav-icon {
+            font-size: 20px;
+            margin-bottom: 4px;
+        }
+
+        /* Habit Items */
+        .habit-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .habit-info {
+            flex: 1;
+        }
+
+        .identity-frame {
+            font-size: 12px;
+            color: var(--muted-text);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .habit-name {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .habit-meta {
+            font-size: 13px;
+            color: var(--muted-text);
+        }
+
+        .habit-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .check-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: 2px solid var(--soft-green);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .check-btn.done {
+            background: var(--primary-green);
+            border-color: var(--primary-green);
+            color: white;
+        }
+
+        .check-btn.scaled {
+            background: var(--accent-green);
+            border-color: var(--accent-green);
+            color: white;
+        }
+
+        /* Badges */
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-left: 6px;
+        }
+
+        .badge-tiny { background: #e0f2f1; color: #00695c; }
+        .badge-small { background: #e8f5e9; color: #2e7d32; }
+        .badge-medium { background: #fff3e0; color: #ef6c00; }
+
+        /* Onboarding */
+        .onboarding-step {
+            display: none;
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .onboarding-step.active {
+            display: flex;
+        }
+
+        .illustration {
+            font-size: 64px;
+            margin-bottom: 24px;
+        }
+
+        /* Form */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        input[type="text"], textarea, select {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid #ddd;
+            font-size: 16px;
+            background: white;
+        }
+
+        .difficulty-options {
+            display: flex;
+            gap: 10px;
+        }
+
+        .diff-opt {
+            flex: 1;
+            text-align: center;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .diff-opt.selected {
+            background: var(--soft-green);
+            border-color: var(--primary-green);
+            color: var(--primary-green);
+        }
+
+        /* Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 16px;
+            border-radius: var(--border-radius);
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary-green);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--muted-text);
+        }
+
+        .heatmap {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            margin-top: 10px;
+        }
+
+        .heat-cell {
+            aspect-ratio: 1;
+            background: #eee;
+            border-radius: 4px;
+        }
+
+        .heat-cell.level-1 { background: #c8e6c9; }
+        .heat-cell.level-2 { background: #81c784; }
+        .heat-cell.level-3 { background: #4caf50; }
+
+        .day-label {
+            font-size: 10px;
+            text-align: center;
+            color: var(--muted-text);
+            margin-bottom: 4px;
+        }
+
+        /* Nudges */
+        .nudge {
+            background: #fff9c4;
+            padding: 12px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 24px;
+            border-radius: var(--border-radius);
+            width: 100%;
+            max-width: 360px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <!-- Onboarding Screen -->
+    <div id="screen-onboarding" class="screen">
+        <div id="ob-1" class="onboarding-step active">
+            <div class="illustration">🌱</div>
+            <h1>Welcome to Your Garden</h1>
+            <p>We build habits through kindness, not pressure. Let's start with the 2-minute rule.</p>
+            <div class="card" style="text-align: left;">
+                <p><strong>The 2-Minute Rule:</strong></p>
+                <p>A new habit should take less than two minutes to do. It's about "showing up" first.</p>
+            </div>
+            <button class="btn btn-primary" onclick="nextOB(1)">Got it</button>
+        </div>
+        <div id="ob-2" class="onboarding-step">
+            <h1>Start Small</h1>
+            <p>Pick 1 to 3 habits maximum. Focus on the identity you want to build.</p>
+            <div id="ob-habits-list"></div>
+            <button class="btn btn-primary" onclick="showScreen('habits')">Add my first habit</button>
+        </div>
+    </div>
+
+    <!-- Today Screen -->
+    <div id="screen-today" class="screen">
+        <div class="identity-frame" id="today-date">Today</div>
+        <h1 id="today-greeting">Good morning.</h1>
+        <div id="daily-nudges"></div>
+        <div id="today-habits-list"></div>
+        <div id="no-habits-today" style="display:none; text-align: center; padding: 40px 0;">
+            <p>No habits scheduled for today. Rest is part of the process.</p>
+        </div>
+    </div>
+
+    <!-- Habits Screen -->
+    <div id="screen-habits" class="screen">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h1>My Habits</h1>
+            <button class="btn btn-primary btn-small" id="add-habit-btn" onclick="openHabitForm()">+ Add</button>
+        </div>
+        <div id="habits-list"></div>
+    </div>
+
+    <!-- Progress Screen -->
+    <div id="screen-progress" class="screen">
+        <h1>Your Growth</h1>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value" id="stat-consistency">0%</div>
+                <div class="stat-label">Consistency</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="stat-longest">0</div>
+                <div class="stat-label">Max Streak</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Last 4 Weeks</h3>
+            <div id="heatmap-container" class="heatmap"></div>
+            <div style="display: flex; justify-content: space-between; margin-top: 10px;">
+                <span class="day-label">M</span>
+                <span class="day-label">T</span>
+                <span class="day-label">W</span>
+                <span class="day-label">T</span>
+                <span class="day-label">F</span>
+                <span class="day-label">S</span>
+                <span class="day-label">S</span>
+            </div>
+        </div>
+
+        <div id="per-habit-stats"></div>
+    </div>
+
+    <!-- Review Screen -->
+    <div id="screen-review" class="screen">
+        <h1>Weekly Review</h1>
+        <div id="weekly-summary" class="card">
+            <p>Loading summary...</p>
+        </div>
+
+        <div class="form-group">
+            <label>What made this week hard? (optional)</label>
+            <textarea id="review-reflection" placeholder="Traffic, poor sleep, busy at work..."></textarea>
+        </div>
+
+        <button class="btn btn-primary" onclick="saveReview()">Complete Review</button>
+
+        <div style="margin-top: 24px;">
+            <h3>Adjust for next week</h3>
+            <div id="adjustment-list"></div>
+        </div>
+    </div>
+
+    <!-- Habit Form Modal -->
+    <div id="habit-modal" class="modal">
+        <div class="modal-content">
+            <h2 id="modal-title">New Habit</h2>
+            <div class="form-group">
+                <label>I am someone who...</label>
+                <input type="text" id="habit-name" placeholder="e.g. Reads every day">
+            </div>
+            <div class="form-group">
+                <label>Cue/Trigger (optional)</label>
+                <input type="text" id="habit-cue" placeholder="e.g. After my morning coffee">
+            </div>
+            <div class="form-group">
+                <label>Difficulty</label>
+                <div class="difficulty-options">
+                    <div class="diff-opt" data-val="tiny" onclick="selectDiff('tiny')">Tiny (2m)</div>
+                    <div class="diff-opt" data-val="small" onclick="selectDiff('small')">Small</div>
+                    <div class="diff-opt" data-val="medium" onclick="selectDiff('medium')">Medium</div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Frequency</label>
+                <select id="habit-freq">
+                    <option value="daily">Every day</option>
+                    <option value="weekdays">Weekdays</option>
+                    <option value="weekends">Weekends</option>
+                </select>
+            </div>
+            <div style="display: flex; gap: 12px;">
+                <button class="btn btn-secondary" onclick="closeHabitModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveHabit()">Save</button>
+            </div>
+            <button class="btn btn-outline btn-small" id="delete-habit-btn" style="margin-top: 12px; display: none;" onclick="deleteHabit()">Delete Habit</button>
+        </div>
+    </div>
+
+    <!-- Too Hard Modal -->
+    <div id="too-hard-modal" class="modal">
+        <div class="modal-content" style="text-align: center;">
+            <h2>Too hard today?</h2>
+            <p>That's okay. Resilience is adjusting, not quitting. Can you do a tiny version instead?</p>
+            <p id="tiny-version-suggestion" style="font-style: italic; color: var(--muted-text);"></p>
+            <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 20px;">
+                <button class="btn btn-primary" id="scale-down-confirm">Scale it down (Done)</button>
+                <button class="btn btn-secondary" onclick="closeTooHardModal()">Nevermind, I'll do it</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav id="bottom-nav">
+        <div class="nav-item active" onclick="showScreen('today')">
+            <span class="nav-icon">☀️</span>
+            <span>Today</span>
+        </div>
+        <div class="nav-item" onclick="showScreen('habits')">
+            <span class="nav-icon">🌿</span>
+            <span>Habits</span>
+        </div>
+        <div class="nav-item" onclick="showScreen('progress')">
+            <span class="nav-icon">📈</span>
+            <span>Progress</span>
+        </div>
+        <div class="nav-item" onclick="showScreen('review')">
+            <span class="nav-icon">📝</span>
+            <span>Review</span>
+        </div>
+    </nav>
+</div>
+
+<script>
+    // --- Data Model & State ---
+    let state = {
+        habits: [],
+        logs: [],
+        reviews: [],
+        settings: {
+            onboarded: false,
+            lastReviewDate: null
+        }
+    };
+
+    let currentEditingId = null;
+    let selectedDifficulty = 'small';
+    let currentTooHardId = null;
+
+    // --- Core Logic ---
+
+    function init() {
+        loadData();
+        if (!state.settings.onboarded) {
+            showScreen('onboarding');
+        } else {
+            showScreen('today');
+        }
+        renderAll();
+        updateGreeting();
+    }
+
+    function loadData() {
+        const saved = localStorage.getItem('habit_tracker_data');
+        if (saved) {
+            state = JSON.parse(saved);
+        }
+    }
+
+    function saveData() {
+        localStorage.setItem('habit_tracker_data', JSON.stringify(state));
+    }
+
+    function renderAll() {
+        renderToday();
+        renderHabits();
+        renderProgress();
+        renderReview();
+    }
+
+    // --- Navigation ---
+    function showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById('screen-' + screenId).classList.add('active');
+
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        const navItems = document.querySelectorAll('.nav-item');
+        if (screenId === 'today') navItems[0].classList.add('active');
+        if (screenId === 'habits') navItems[1].classList.add('active');
+        if (screenId === 'progress') navItems[2].classList.add('active');
+        if (screenId === 'review') navItems[3].classList.add('active');
+
+        if (screenId === 'onboarding') document.getElementById('bottom-nav').style.display = 'none';
+        else document.getElementById('bottom-nav').style.display = 'flex';
+
+        if (screenId === 'today') renderToday();
+        if (screenId === 'progress') renderProgress();
+        if (screenId === 'review') renderReview();
+    }
+
+    function nextOB(step) {
+        if (step === 1) {
+            document.getElementById('ob-1').classList.remove('active');
+            document.getElementById('ob-2').classList.add('active');
+        }
+    }
+
+    // --- Habits Management ---
+    function openHabitForm(habitId = null) {
+        currentEditingId = habitId;
+        const modal = document.getElementById('habit-modal');
+        const title = document.getElementById('modal-title');
+        const deleteBtn = document.getElementById('delete-habit-btn');
+
+        if (habitId) {
+            const habit = state.habits.find(h => h.id === habitId);
+            document.getElementById('habit-name').value = habit.name;
+            document.getElementById('habit-cue').value = habit.cue || '';
+            document.getElementById('habit-freq').value = habit.frequency;
+            selectDiff(habit.difficulty);
+            title.innerText = 'Edit Habit';
+            deleteBtn.style.display = 'block';
+        } else {
+            if (state.habits.length >= 5) {
+                alert("To keep things sustainable, we suggest focusing on 5 habits at a time.");
+                // return; // Allow but warn? User said "Cap suggested habits at 5 to prevent overload"
+            }
+            document.getElementById('habit-name').value = '';
+            document.getElementById('habit-cue').value = '';
+            document.getElementById('habit-freq').value = 'daily';
+            selectDiff('small');
+            title.innerText = 'New Habit';
+            deleteBtn.style.display = 'none';
+        }
+        modal.style.display = 'flex';
+    }
+
+    function selectDiff(diff) {
+        selectedDifficulty = diff;
+        document.querySelectorAll('.diff-opt').forEach(opt => {
+            opt.classList.toggle('selected', opt.dataset.val === diff);
+        });
+    }
+
+    function closeHabitModal() {
+        document.getElementById('habit-modal').style.display = 'none';
+    }
+
+    function saveHabit() {
+        const name = document.getElementById('habit-name').value.trim();
+        const cue = document.getElementById('habit-cue').value.trim();
+        const freq = document.getElementById('habit-freq').value;
+
+        if (!name) return;
+
+        if (currentEditingId) {
+            const habit = state.habits.find(h => h.id === currentEditingId);
+            habit.name = name;
+            habit.cue = cue;
+            habit.frequency = freq;
+            habit.difficulty = selectedDifficulty;
+        } else {
+            const newHabit = {
+                id: Date.now().toString(),
+                name,
+                cue,
+                frequency: freq,
+                difficulty: selectedDifficulty,
+                createdAt: new Date().toISOString()
+            };
+            state.habits.push(newHabit);
+            state.settings.onboarded = true;
+        }
+
+        saveData();
+        closeHabitModal();
+        renderAll();
+    }
+
+    function deleteHabit() {
+        if (confirm("Are you sure? This will remove the habit but keep your history.")) {
+            state.habits = state.habits.filter(h => h.id !== currentEditingId);
+            saveData();
+            closeHabitModal();
+            renderAll();
+        }
+    }
+
+    // --- Today & Logging ---
+    function getTodayStr() {
+        return new Date().toISOString().split('T')[0];
+    }
+
+    function isHabitScheduled(habit, dateStr) {
+        const date = new Date(dateStr);
+        const day = date.getDay(); // 0 is Sunday, 1 is Monday...
+        if (habit.frequency === 'daily') return true;
+        if (habit.frequency === 'weekdays') return day >= 1 && day <= 5;
+        if (habit.frequency === 'weekends') return day === 0 || day === 6;
+        return true;
+    }
+
+    function renderToday() {
+        const todayStr = getTodayStr();
+        const todayHabits = state.habits.filter(h => isHabitScheduled(h, todayStr));
+        const list = document.getElementById('today-habits-list');
+        const dateEl = document.getElementById('today-date');
+
+        const options = { weekday: 'long', month: 'long', day: 'numeric' };
+        dateEl.innerText = new Date().toLocaleDateString(undefined, options);
+
+        list.innerHTML = '';
+        if (todayHabits.length === 0) {
+            document.getElementById('no-habits-today').style.display = 'block';
+        } else {
+            document.getElementById('no-habits-today').style.display = 'none';
+            todayHabits.forEach(habit => {
+                const log = state.logs.find(l => l.habitId === habit.id && l.date === todayStr);
+                const status = log ? log.status : 'pending';
+                const streak = calculateStreak(habit.id);
+
+                const card = document.createElement('div');
+                card.className = 'card habit-card';
+                card.innerHTML = `
+                    <div class="habit-info">
+                        <div class="identity-frame">I am someone who...</div>
+                        <div class="habit-name">${habit.name}</div>
+                        <div class="habit-meta">
+                            ${habit.cue ? '📍 ' + habit.cue : ''}
+                            <span class="badge badge-${habit.difficulty}">${habit.difficulty}</span>
+                            ${streak > 0 ? ' ✨ ' + streak + ' day streak' : ''}
+                        </div>
+                    </div>
+                    <div class="habit-actions">
+                        ${status === 'pending' ? `
+                            <button class="btn btn-outline btn-small" onclick="tooHard('${habit.id}')">Too hard?</button>
+                            <button class="check-btn" onclick="toggleHabit('${habit.id}', 'done')">✓</button>
+                        ` : `
+                            <button class="check-btn ${status}" onclick="toggleHabit('${habit.id}', 'pending')">✓</button>
+                        `}
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+        }
+        checkNudges();
+    }
+
+    function toggleHabit(habitId, status) {
+        const todayStr = getTodayStr();
+        state.logs = state.logs.filter(l => !(l.habitId === habitId && l.date === todayStr));
+
+        if (status !== 'pending') {
+            state.logs.push({ habitId, date: todayStr, status });
+        }
+
+        saveData();
+        renderToday();
+    }
+
+    function tooHard(habitId) {
+        currentTooHardId = habitId;
+        const habit = state.habits.find(h => h.id === habitId);
+        const modal = document.getElementById('too-hard-modal');
+        const suggestion = document.getElementById('tiny-version-suggestion');
+
+        let text = "Can you just do it for 2 minutes?";
+        if (habit.difficulty === 'medium') text = "Could you try the 'Small' version today?";
+        if (habit.difficulty === 'small') text = "Could you do just one rep or 1 minute?";
+
+        suggestion.innerText = text;
+        modal.style.display = 'flex';
+
+        document.getElementById('scale-down-confirm').onclick = () => {
+            toggleHabit(habitId, 'scaled');
+            closeTooHardModal();
+        };
+    }
+
+    function closeTooHardModal() {
+        document.getElementById('too-hard-modal').style.display = 'none';
+    }
+
+    // --- Streaks & Stats ---
+    function calculateStreak(habitId) {
+        let streak = 0;
+        let date = new Date();
+        let missedOnce = false;
+
+        while (true) {
+            const dateStr = date.toISOString().split('T')[0];
+            const habit = state.habits.find(h => h.id === habitId);
+
+            if (isHabitScheduled(habit, dateStr)) {
+                const log = state.logs.find(l => l.habitId === habitId && l.date === dateStr);
+                if (log && (log.status === 'done' || log.status === 'scaled')) {
+                    streak++;
+                } else {
+                    // "Miss once, never twice" rule
+                    if (dateStr === getTodayStr()) {
+                        // If it's today and not done yet, don't break streak
+                    } else if (!missedOnce) {
+                        missedOnce = true;
+                    } else {
+                        break;
+                    }
+                }
+            }
+            date.setDate(date.getDate() - 1);
+            if (streak > 365) break;
+        }
+        return streak;
+    }
+
+    function renderHabits() {
+        const list = document.getElementById('habits-list');
+        list.innerHTML = '';
+        state.habits.forEach(habit => {
+            const card = document.createElement('div');
+            card.className = 'card habit-card';
+            card.onclick = () => openHabitForm(habit.id);
+            card.innerHTML = `
+                <div class="habit-info">
+                    <div class="habit-name">${habit.name}</div>
+                    <div class="habit-meta">${habit.frequency} • <span class="badge badge-${habit.difficulty}">${habit.difficulty}</span></div>
+                </div>
+                <div style="color: var(--muted-text)">Edit ›</div>
+            `;
+            list.appendChild(card);
+        });
+    }
+
+    function renderProgress() {
+        const container = document.getElementById('heatmap-container');
+        container.innerHTML = '';
+
+        // Heatmap for last 28 days
+        const today = new Date();
+        for (let i = 27; i >= 0; i--) {
+            const d = new Date();
+            d.setDate(today.getDate() - i);
+            const dateStr = d.toISOString().split('T')[0];
+
+            const logs = state.logs.filter(l => l.date === dateStr);
+            const count = logs.length;
+            const level = count === 0 ? 0 : (count <= 1 ? 1 : (count <= 3 ? 2 : 3));
+
+            const cell = document.createElement('div');
+            cell.className = `heat-cell level-${level}`;
+            container.appendChild(cell);
+        }
+
+        // Stats
+        const totalPossible = state.habits.length * 7; // Simple approx
+        const doneLast7 = state.logs.filter(l => {
+            const d = new Date(l.date);
+            const weekAgo = new Date();
+            weekAgo.setDate(weekAgo.getDate() - 7);
+            return d > weekAgo;
+        }).length;
+
+        const consistency = state.habits.length > 0 ? Math.round((doneLast7 / (state.habits.length * 7)) * 100) : 0;
+        document.getElementById('stat-consistency').innerText = Math.min(consistency, 100) + '%';
+
+        let maxStreak = 0;
+        state.habits.forEach(h => {
+            maxStreak = Math.max(maxStreak, calculateStreak(h.id));
+        });
+        document.getElementById('stat-longest').innerText = maxStreak;
+
+        // Per-habit breakdown
+        const habitStats = document.getElementById('per-habit-stats');
+        habitStats.innerHTML = '<h3>Habit Breakdown</h3>';
+        state.habits.forEach(h => {
+            const done = state.logs.filter(l => l.habitId === h.id).length;
+            habitStats.innerHTML += `
+                <div class="card">
+                    <div style="display:flex; justify-content:space-between">
+                        <strong>${h.name}</strong>
+                        <span>${done} total times</span>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function checkNudges() {
+        const nudgeContainer = document.getElementById('daily-nudges');
+        nudgeContainer.innerHTML = '';
+
+        state.habits.forEach(h => {
+            // If completion drops below 50% for 7 days, suggest reducing difficulty
+            const logsLast7 = state.logs.filter(l => {
+                const d = new Date(l.date);
+                const weekAgo = new Date();
+                weekAgo.setDate(weekAgo.getDate() - 7);
+                return l.habitId === h.id && d > weekAgo;
+            }).length;
+
+            if (logsLast7 < 3 && state.logs.filter(l => l.habitId === h.id).length > 7) {
+                if (h.difficulty !== 'tiny') {
+                    const nudge = document.createElement('div');
+                    nudge.className = 'nudge';
+                    nudge.innerHTML = `💡 <span>"${h.name}" feels heavy lately. Want to shrink it to <b>Tiny</b> for a week?</span>`;
+                    nudge.onclick = () => {
+                        h.difficulty = 'tiny';
+                        saveData();
+                        renderToday();
+                    };
+                    nudgeContainer.appendChild(nudge);
+                }
+            }
+        });
+    }
+
+    // --- Review Screen ---
+    function renderReview() {
+        const summary = document.getElementById('weekly-summary');
+        const doneLast7 = state.logs.filter(l => {
+            const d = new Date(l.date);
+            const weekAgo = new Date();
+            weekAgo.setDate(weekAgo.getDate() - 7);
+            return d > weekAgo;
+        });
+
+        const bestDayMap = {};
+        doneLast7.forEach(l => {
+            bestDayMap[l.date] = (bestDayMap[l.date] || 0) + 1;
+        });
+
+        let bestDay = 'None yet';
+        let maxDone = 0;
+        for (let date in bestDayMap) {
+            if (bestDayMap[date] > maxDone) {
+                maxDone = bestDayMap[date];
+                bestDay = new Date(date).toLocaleDateString(undefined, {weekday: 'long'});
+            }
+        }
+
+        summary.innerHTML = `
+            <p>Habits completed: <strong>${doneLast7.length}</strong></p>
+            <p>Your best day: <strong>${bestDay}</strong></p>
+            <p>Consistency: <strong>${state.habits.length > 0 ? Math.round((doneLast7.length / (state.habits.length * 7)) * 100) : 0}%</strong></p>
+        `;
+
+        const adjList = document.getElementById('adjustment-list');
+        adjList.innerHTML = '';
+        state.habits.forEach(h => {
+            const item = document.createElement('div');
+            item.className = 'card';
+            item.style.display = 'flex';
+            item.style.justifyContent = 'space-between';
+            item.innerHTML = `
+                <span>${h.name}</span>
+                <button class="btn btn-secondary btn-small" onclick="openHabitForm('${h.id}')">Adjust</button>
+            `;
+            adjList.appendChild(item);
+        });
+    }
+
+    function saveReview() {
+        const text = document.getElementById('review-reflection').value;
+        state.reviews.push({
+            date: getTodayStr(),
+            reflection: text
+        });
+        state.settings.lastReviewDate = getTodayStr();
+        saveData();
+        alert("Review saved. You showed up for yourself this week.");
+        showScreen('today');
+    }
+
+    function updateGreeting() {
+        const hour = new Date().getHours();
+        let g = "Good morning.";
+        if (hour >= 12) g = "Good afternoon.";
+        if (hour >= 17) g = "Good evening.";
+        document.getElementById('today-greeting').innerText = g;
+    }
+
+    // Initialize
+    init();
+
+</script>
+</body>
+</html>
